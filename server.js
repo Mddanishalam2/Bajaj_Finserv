@@ -47,26 +47,24 @@ function getLCM(arr) {
 
 async function getAIResponse(question) {
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${process.env.GEMINI_KEY}`;
+    const response = await axios.post(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_KEY}`,
+      {
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `${question} Answer in one word only.` }]
+          }
+        ]
+      }
+    );
 
-    const response = await axios.post(url, {
-      contents: [{ parts: [{ text: question }] }],
-    });
+    return response.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "No response";
 
-    const text =
-      response.data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "No answer";
-
-    return text.split(/\s+/)[0];
-  } catch (err) {
-    console.log("Gemini failed → using fallback");
-
-    if (question.toLowerCase().includes("capital") &&
-        question.toLowerCase().includes("Maharashtra")) {
-      return "New";
-    }
-
-    return "Mumbai";
+  } catch (error) {
+    console.log("Gemini Error:");
+    console.log(error.response?.data || error.message);
+    throw error;
   }
 }
 
